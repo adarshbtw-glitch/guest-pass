@@ -1,0 +1,275 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser() && request.auth.token.email.lower() == 'adarshbtw@gmail.com';
+    }
+
+    function isCoOrganizer() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/co_organizers/secondary) &&
+        get(/databases/$(database)/documents/co_organizers/secondary).data.email.lower() == request.auth.token.email.lower();
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || isCoOrganizer() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidPartyDetails(data) {
+      return data.keys().hasAll([
+        'title', 'subtitle', 'dateLabel', 'timeLabel', 'venue',
+        'entryFee', 'currency', 'maxCapacity', 'confirmedHeadcount',
+        'hostName', 'dressCode', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'subtitle', 'dateLabel', 'timeLabel', 'venue', 'mapLink',
+        'entryFee', 'currency', 'maxCapacity', 'confirmedHeadcount',
+        'hostName', 'dressCode', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+      data.subtitle is string && data.subtitle.size() <= 200 &&
+      data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60 &&
+      data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 60 &&
+      data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 160 &&
+      (!('mapLink' in data) || (data.mapLink is string && data.mapLink.size() <= 500 && (data.mapLink == '' || data.mapLink.matches('^https://.+')))) &&
+      (data.entryFee is int || data.entryFee is float) && data.entryFee >= 0 && data.entryFee <= 100000 &&
+      data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 8 &&
+      data.maxCapacity is int && data.maxCapacity >= 1 && data.maxCapacity <= 5000 &&
+      data.confirmedHeadcount is int && data.confirmedHeadcount >= 0 && data.confirmedHeadcount <= 5000 &&
+      data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 80 &&
+      data.dressCode is string && data.dressCode.size() <= 120 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPartyPaymentConfig(data) {
+      return data.keys().hasAll([
+        'paymentLink', 'upiId', 'instructions', 'qrDataUrl', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'paymentLink', 'upiId', 'instructions', 'qrDataUrl', 'updatedAt'
+      ]) &&
+      data.paymentLink is string && data.paymentLink.size() <= 500 &&
+      (data.paymentLink == '' || data.paymentLink.matches('^(https|upi)://.+')) &&
+      data.upiId is string && data.upiId.size() <= 120 &&
+      data.instructions is string && data.instructions.size() <= 400 &&
+      data.qrDataUrl is string && data.qrDataUrl.size() <= 150000 &&
+      (data.qrDataUrl == '' || data.qrDataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCafePhoto(data) {
+      return data.keys().hasAll([
+        'caption', 'imageDataUrl', 'sortOrder', 'uploadedBy', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'caption', 'imageDataUrl', 'sortOrder', 'uploadedBy', 'createdAt'
+      ]) &&
+      data.caption is string && data.caption.size() <= 120 &&
+      data.imageDataUrl is string && data.imageDataUrl.size() >= 10 && data.imageDataUrl.size() <= 150000 &&
+      data.imageDataUrl.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$') &&
+      data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 20 &&
+      isValidId(data.uploadedBy) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidCoOrganizer(data) {
+      return data.keys().hasAll([
+        'email', 'name', 'addedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'email', 'name', 'addedBy', 'updatedAt'
+      ]) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      isValidId(data.addedBy) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGuestRegistration(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'phone', 'plusOnes', 'note',
+        'paymentStatus', 'paymentRef', 'approvalStatus', 'organizerNote',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'phone', 'plusOnes', 'note',
+        'paymentStatus', 'paymentRef', 'approvalStatus', 'organizerNote',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.phone is string && data.phone.size() <= 30 &&
+      data.plusOnes is int && data.plusOnes >= 0 && data.plusOnes <= 5 &&
+      data.note is string && data.note.size() <= 200 &&
+      data.paymentStatus in ['pending', 'paid'] &&
+      data.paymentRef is string && data.paymentRef.size() <= 120 &&
+      data.approvalStatus in ['pending', 'approved', 'denied'] &&
+      data.organizerNote is string && data.organizerNote.size() <= 200 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidConfirmedGuest(data) {
+      return data.keys().hasAll([
+        'displayName', 'plusOnes', 'note', 'status', 'confirmedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'displayName', 'plusOnes', 'note', 'status', 'confirmedAt'
+      ]) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.plusOnes is int && data.plusOnes >= 0 && data.plusOnes <= 5 &&
+      data.note is string && data.note.size() <= 120 &&
+      data.status == 'confirmed' &&
+      data.confirmedAt is timestamp;
+    }
+
+    // Connection check doc
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Party public info
+    match /party/details {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() && isValidPartyDetails(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidPartyDetails(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'dateLabel', 'timeLabel', 'venue', 'mapLink',
+          'entryFee', 'currency', 'maxCapacity', 'confirmedHeadcount',
+          'hostName', 'dressCode', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Payment QR & link hidden from unauthenticated visitors
+    match /party/payment {
+      allow get: if isVerifiedUser();
+      allow list: if false;
+      allow create: if isAdmin() && isValidPartyPaymentConfig(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidPartyPaymentConfig(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentLink', 'upiId', 'instructions', 'qrDataUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Cafe & Venue Photos
+    match /cafe_photos/{photoId} {
+      allow get: if isValidId(photoId);
+      allow list: if resource.data.sortOrder >= 0 && resource.data.sortOrder <= 20;
+      allow create: if isAdmin() && isValidId(photoId) && isValidCafePhoto(incoming()) &&
+        incoming().uploadedBy == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(photoId) && isValidCafePhoto(incoming()) &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'sortOrder']);
+      allow delete: if isAdmin() && isValidId(photoId);
+    }
+
+    // Secondary Co-Organizer (only Primary Organizer can read/write)
+    match /co_organizers/{docId} {
+      allow get: if isValidId(docId) && docId == 'secondary' && isAdmin();
+      allow list: if false;
+      allow create: if isPrimaryAdmin() && isValidId(docId) && docId == 'secondary' &&
+        isValidCoOrganizer(incoming()) && incoming().addedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isPrimaryAdmin() && isValidId(docId) && docId == 'secondary' &&
+        isValidCoOrganizer(incoming()) && incoming().addedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'addedBy', 'updatedAt']);
+      allow delete: if isPrimaryAdmin() && isValidId(docId) && docId == 'secondary';
+    }
+
+    // Private guest registrations (contains PII and payment references)
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && (isOwner(registrationId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        registrationId == request.auth.uid &&
+        isValidGuestRegistration(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().approvalStatus == 'pending' &&
+        incoming().organizerNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        isValidGuestRegistration(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'approvalStatus', 'organizerNote', 'paymentStatus', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(registrationId) &&
+            existing().approvalStatus == 'pending' &&
+            incoming().approvalStatus == existing().approvalStatus &&
+            incoming().organizerNote == existing().organizerNote &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'phone', 'plusOnes', 'note', 'paymentStatus', 'paymentRef', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(registrationId);
+    }
+
+    // Public non-PII confirmed guest list ("Who's Coming")
+    match /confirmed_guests/{guestId} {
+      allow get: if isValidId(guestId) && existing().status == 'confirmed';
+      allow list: if resource.data.status == 'confirmed';
+      allow create: if isAdmin() && isValidId(guestId) && isValidConfirmedGuest(incoming()) && incoming().confirmedAt == request.time;
+      allow update: if isAdmin() && isValidId(guestId) && isValidConfirmedGuest(incoming()) && incoming().confirmedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'plusOnes', 'note', 'status', 'confirmedAt']);
+      allow delete: if isAdmin() && isValidId(guestId);
+    }
+
+    // Admin lookup
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+  }
+}

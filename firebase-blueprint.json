@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "PartyDetails": {
+      "title": "PartyDetails",
+      "description": "Public configuration and capacity metadata for the party event.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "timeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mapLink": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$"
+        },
+        "entryFee": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8
+        },
+        "maxCapacity": {
+          "type": "number"
+        },
+        "confirmedHeadcount": {
+          "type": "number"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dressCode": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "dateLabel",
+        "timeLabel",
+        "venue",
+        "entryFee",
+        "currency",
+        "maxCapacity",
+        "confirmedHeadcount",
+        "hostName",
+        "dressCode",
+        "updatedAt"
+      ]
+    },
+    "PartyPaymentConfig": {
+      "title": "PartyPaymentConfig",
+      "description": "Verified-user-only payment QR code image and payment link managed by organizers.",
+      "type": "object",
+      "properties": {
+        "paymentLink": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|(https|upi)://.+)$"
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "qrDataUrl": {
+          "type": "string",
+          "maxLength": 150000,
+          "pattern": "^(|data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paymentLink",
+        "upiId",
+        "instructions",
+        "qrDataUrl",
+        "updatedAt"
+      ]
+    },
+    "CafePhoto": {
+      "title": "CafePhoto",
+      "description": "Organizer-uploaded cafe and venue photo shown on the Guest Portal.",
+      "type": "object",
+      "properties": {
+        "caption": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 150000,
+          "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "caption",
+        "imageDataUrl",
+        "sortOrder",
+        "uploadedBy",
+        "createdAt"
+      ]
+    },
+    "CoOrganizer": {
+      "title": "CoOrganizer",
+      "description": "Secondary organizer designated by the primary organizer.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "name",
+        "addedBy",
+        "updatedAt"
+      ]
+    },
+    "GuestRegistration": {
+      "title": "GuestRegistration",
+      "description": "Private guest registration record containing contact info, payment proof, and organizer approval state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "plusOnes": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pending", "paid"]
+        },
+        "paymentRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "denied"]
+        },
+        "organizerNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "phone",
+        "plusOnes",
+        "note",
+        "paymentStatus",
+        "paymentRef",
+        "approvalStatus",
+        "organizerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConfirmedGuest": {
+      "title": "ConfirmedGuest",
+      "description": "Non-PII public projection of approved guests attending the party.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "plusOnes": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed"]
+        },
+        "confirmedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "displayName",
+        "plusOnes",
+        "note",
+        "status",
+        "confirmedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized organizer record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/party/details": {
+      "schema": { "$ref": "#/entities/PartyDetails" },
+      "description": "Single document storing event details and confirmed headcount."
+    },
+    "/party/payment": {
+      "schema": { "$ref": "#/entities/PartyPaymentConfig" },
+      "description": "Payment QR image and link readable only by verified authenticated users."
+    },
+    "/cafe_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/CafePhoto" },
+      "description": "Cafe and venue photos uploaded by organizers."
+    },
+    "/co_organizers/{docId}": {
+      "schema": { "$ref": "#/entities/CoOrganizer" },
+      "description": "Secondary co-organizer record managed solely by the primary organizer."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/GuestRegistration" },
+      "description": "Guest registrations keyed by Firebase Auth UID; isolated PII and payment proof."
+    },
+    "/confirmed_guests/{guestId}": {
+      "schema": { "$ref": "#/entities/ConfirmedGuest" },
+      "description": "Publicly viewable non-PII roster of approved guests."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role lookup collection."
+    }
+  }
+}

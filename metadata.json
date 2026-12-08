@@ -1,0 +1,6 @@
+{
+  "name": "GuestPass",
+  "description": "Private party guest portal and organizer approval dashboard with payment QR management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
